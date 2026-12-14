@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>合同霸王条款红光扫描照妖镜 · pact-trap-scan</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:"Microsoft YaHei",sans-serif; }
+  body { background:#060912; color:#F8FAFC; overflow:hidden; height:100vh; }
+  .top {
+    height:52px; background:#0D1322; border-bottom:1px solid #1E293B;
+    display:flex; align-items:center; justify-content:space-between; padding:0 22px;
+  }
+  .tabs { display:flex; gap:8px; }
+  .tab { padding:6px 14px; border-radius:8px; border:1px solid #334155; background:#131C31; color:#CBD5E1; font-size:12px; font-weight:700; cursor:pointer; }
+  .tab.active { background:#EF4444; border-color:#EF4444; color:#fff; }
+  canvas { display:block; width:100vw; height:calc(100vh - 52px); }
+</style>
+</head>
+<body>
+<div class="top">
+  <div style="font-weight:900;font-size:16px;color:#F87171;">🚨 合同霸王条款 · AI 法务蜂群激光照妖镜</div>
+  <div class="tabs">
+    <button class="tab active" onclick="loadDoc(0)">房屋租赁合同 (检出5处高危坑)</button>
+    <button class="tab" onclick="loadDoc(1)">入职劳动合同 (检出5处霸王项)</button>
+  </div>
+</div>
+<canvas id="c"></canvas>
+<script>
+
+// === Built-in 24-Agent CursorSwarm Visualization Engine ===
+class AgentSwarmOverlay {
+  constructor(roles, count = 22) {
+    this.roles = roles;
+    this.palette = [
+      '#FF3B6B', '#00E5FF', '#7CFF00', '#FFB800', '#B366FF',
+      '#FF6B2B', '#00FFA3', '#388BFF', '#FF47DA', '#FFE600'
+    ];
+    this.agents = [];
+    for (let k = 0; k < count; k++) {
+      const col = this.palette[k % this.palette.length];
+      const tag = String(k + 1).padStart(2, '0') + ' ' + roles[k % roles.length];
+      this.agents.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        tx: Math.random() * window.innerWidth,
+        ty: Math.random() * window.innerHeight,
+        vx: 0, vy: 0,
+        color: col,
+        tag: tag,
+        speed: 0.08 + (k % 7) * 0.018,
+        clickPulse: 0,
+        timer: Math.floor(Math.random() * 25)
+      });
+    }
+    this.enabled = true;
+    this.ripples = [];
+  }
+  setTargetsAround(cx, cy, rx, ry) {
+    for (const a of this.agents) {
+      a.tx = cx + (Math.random() - 0.5) * 2 * rx;
+      a.ty = cy + (Math.random() - 0.5) * 2 * ry;
+    }
+  }
+  step(w, h, targetCallback) {
+    if (!this.enabled) return;
+    for (let idx = 0; idx < this.agents.length; idx++) {
+      const a = this.agents[idx];
+      a.timer--;
+      const dx = a.tx - a.x, dy = a.ty - a.y;
+      a.x += dx * a.speed;
+      a.y += dy * a.speed;
+      if (a.timer <= 0 || (dx * dx + dy * dy < 140)) {
+        a.clickPulse = 1.0;
+        this.ripples.push({ x: a.x, y: a.y, r: 3, alpha: 0.9, color: a.color });
+        if (targetCallback) {
+          const pt = targetCallback(idx, a, w, h);
+          if (pt) { a.tx = pt.x; a.ty = pt.y; }
+        } else {
+          a.tx = w * (0.12 + Math.random() * 0.76);
+          a.ty = h * (0.12 + Math.random() * 0.76);
+        }
+        a.timer = 14 + Math.floor(Math.random() * 26);
+      }
+      if (a.clickPulse > 0) a.clickPulse = Math.max(0, a.clickPulse - 0.08);
+    }
+    for (let r = this.ripples.length - 1; r >= 0; r--) {
+      this.ripples[r].r += 2.2;
+      this.ripples[r].alpha -= 0.055;
+      if (this.ripples[r].alpha <= 0) this.ripples.splice(r, 1);
+    }
+  }
+  draw(ctx) {
+    if (!this.enabled) return;
+    ctx.save();
+    // Cooperative laser mesh lines between nearby active cursors
+    ctx.lineWidth = 1.1;
+    for (let a = 0; a < this.agents.length; a += 2) {
+      const p1 = this.agents[a], p2 = this.agents[(a + 1) % this.agents.length];
+      const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      if (dist < 340) {
+        ctx.strokeStyle = p1.color + '44';
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+    }
+    // Click ripples
+    for (const rp of this.ripples) {
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = Math.max(0, rp.alpha);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Draw crisp vector pointer + role pill badge
+    ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+    for (const a of this.agents) {
+      const sc = 1.0 - a.clickPulse * 0.18;
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.scale(sc, sc);
+      // Pointer triangle
+      ctx.fillStyle = a.color;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 19);
+      ctx.lineTo(5.5, 14.5);
+      ctx.lineTo(10.5, 22);
+      ctx.lineTo(13.5, 20.2);
+      ctx.lineTo(8.5, 13);
+      ctx.lineTo(15, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Pill badge
+      const tw = ctx.measureText(a.tag).width + 14;
+      const bx = 14, by = 16;
+      ctx.fillStyle = 'rgba(12, 15, 24, 0.88)';
+      ctx.strokeStyle = a.color;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, tw, 22, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(a.tag, bx + 7, by + 15);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = window.innerWidth, H = canvas.height = window.innerHeight - 52;
+window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight - 52; });
+
+const DOCS = [
+  {
+    name: '《城市房屋租赁正式协议（甲方拟定版）》',
+    score: 94,
+    clauses: [
+      { raw: '第三条：租期届满退租时，乙方须按全新装修标准自费粉刷墙面，否则押金全额不退。', trap: '【押金吞没陷阱】自然损耗属正常使用，反改话术：“正常居住自然老化损耗由甲方承担，退租当日全额退还押金”' },
+      { raw: '第五条：室内家电管道等一切设施损坏，无论原因均由乙方全额承担维修更换费用。', trap: '【维修甩锅条款】依据民法典第712条出租人负维修义务，反改：“非乙方人为故意损坏的老化故障由甲方负责维修”' },
+      { raw: '第七条：甲方因个人资金出售房屋需收回时，提前3天通知即可，不承担任何违约赔偿。', trap: '【买卖破租赁霸王项】依法买卖不破租赁！反改：“甲方提前解约须提前30日书面通知并赔付双倍月租金”' },
+      { raw: '第九条：逾期交租超过1日，每日按月租金30%计收滞纳金，甲方有权直接换锁清退。', trap: '【天价违约金+非法清退】违约金超LPR四倍无效！反改：“宽限期5日，逾期违约金每日不超过欠付额万分之五”' },
+      { raw: '第十二条：本合同最终解释权归出租方（甲方）单方所有。', trap: '【格式霸王无效项】格式条款发生争议依法按不利于提供方解释，建议直接要求删除本条！' }
+    ]
+  },
+  {
+    name: '《全职员工入职劳动合同与保密竞业协议》',
+    score: 91,
+    clauses: [
+      { raw: '第二条：试用期6个月，试用期工资按转正工资50%发放，试用期内暂不缴纳社保。', trap: '【违法试用期+逃缴社保】入职即须缴社保，试用工资不得低于转正80%，三年内合同试用期不得超2个月！' },
+      { raw: '第四条：实行弹性奋斗工时制，自愿放弃加班费及带薪年休假折算。', trap: '【免除法定责任无效】放弃加班费承诺违反劳动法强制规定无效，保留考勤记录可全额追索！' },
+      { raw: '第六条：公司可根据经营需要单方任意调整员工工作城市及岗位薪资，不服从视为旷工。', trap: '【恶意调岗逼退坑】反改：“工作地点与薪资变更须经双方书面协商一致，否则维持原岗位待遇”' },
+      { raw: '第八条：离职后2年内不得从事同行业工作，竞业补偿金已包含在日常基本工资中。', trap: '【白嫖竞业限制陷阱】工资含竞业补偿属无效！未按月另发离职前均薪30%+补偿的，可依法解除竞业限制！' },
+      { raw: '第十条：员工提前离职须赔偿公司高额培养费人民币100,000元整。', trap: '【非法天价违约金】无专项脱产培训发票凭证的，公司无权设定离职违约金！' }
+    ]
+  }
+];
+
+let docIdx = 0, laserY = 40, tick = 0;
+function loadDoc(idx) {
+  docIdx = idx; laserY = 30;
+  document.querySelectorAll('.tab').forEach((b, k) => b.classList.toggle('active', k === idx));
+}
+setInterval(() => loadDoc((docIdx + 1) % 2), 7500);
+
+const swarm = new AgentSwarmOverlay(['民法典核对','押金排雷','违约金测算','格式条款','反杀话术','风险评级'], 18);
+
+function loop() {
+  tick++;
+  laserY += 4.2;
+  if (laserY > H - 20) laserY = 30;
+
+  ctx.fillStyle = '#060912';
+  ctx.fillRect(0, 0, W, H);
+
+  const doc = DOCS[docIdx];
+  const paperW = Math.min(580, W * 0.50);
+  const px = 34, py = 26, ph = H - 52;
+
+  // Left: Contract Paper under Red X-Ray Laser
+  ctx.fillStyle = '#F8FAFC';
+  ctx.beginPath(); ctx.roundRect(px, py, paperW, ph, 12); ctx.fill();
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '900 18px "Microsoft YaHei"';
+  ctx.textAlign = 'center';
+  ctx.fillText(doc.name, px + paperW/2, py + 38);
+
+  const rowH = (ph - 76) / doc.clauses.length;
+  doc.clauses.forEach((cl, idx) => {
+    const cy = py + 58 + idx * rowH;
+    const scanned = laserY > cy + 12;
+    if (scanned) {
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+      ctx.strokeStyle = '#EF4444';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(px + 16, cy, paperW - 32, rowH - 12, 8); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = scanned ? '#991B1B' : '#334155';
+    ctx.font = 'bold 12.5px "Microsoft YaHei"';
+    ctx.textAlign = 'left';
+    const s1 = cl.raw.slice(0, 28), s2 = cl.raw.slice(28);
+    ctx.fillText(s1, px + 26, cy + 24);
+    if (s2) ctx.fillText(s2, px + 26, cy + 44);
+    if (scanned) {
+      ctx.fillStyle = '#DC2626';
+      ctx.font = '900 11px "Microsoft YaHei"';
+      ctx.fillText('⚠️ 检出高危霸王陷阱 #' + (idx + 1), px + paperW - 158, cy + rowH - 22);
+    }
+  });
+
+  // Glowing Red Laser Beam across contract
+  const lg = ctx.createLinearGradient(0, laserY - 18, 0, laserY + 18);
+  lg.addColorStop(0, 'rgba(239,68,68,0)');
+  lg.addColorStop(0.5, 'rgba(255,40,70,0.85)');
+  lg.addColorStop(1, 'rgba(239,68,68,0)');
+  ctx.fillStyle = lg;
+  ctx.fillRect(px, laserY - 18, paperW, 36);
+  ctx.strokeStyle = '#FF2E4C'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(px, laserY); ctx.lineTo(px + paperW, laserY); ctx.stroke();
+
+  // Right: Live Legal Counter-Attack Cards
+  const rx = px + paperW + 28, rw = W - rx - 30;
+  ctx.fillStyle = '#111827';
+  ctx.strokeStyle = '#EF4444';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(rx, py, rw, 74, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#FCA5A5';
+  ctx.font = '900 20px "Microsoft YaHei"';
+  ctx.fillText(`🚨 综合风险指数：${doc.score} / 100（极高危 · 切勿直接签字！）`, rx + 20, py + 44);
+
+  doc.clauses.forEach((cl, idx) => {
+    const cy = py + 88 + idx * ((ph - 88) / doc.clauses.length);
+    const ch = ((ph - 88) / doc.clauses.length) - 10;
+    const active = laserY > (py + 58 + idx * rowH);
+    ctx.fillStyle = active ? 'rgba(30, 41, 59, 0.96)' : 'rgba(15, 23, 42, 0.5)';
+    ctx.strokeStyle = active ? '#10B981' : '#1E293B';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.roundRect(rx, cy, rw, ch, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = active ? '#34D399' : '#64748B';
+    ctx.font = 'bold 12.5px "Microsoft YaHei"';
+    const t1 = cl.trap.slice(0, 34), t2 = cl.trap.slice(34, 70);
+    ctx.fillText('✅ ' + t1, rx + 14, cy + 24);
+    if (t2) ctx.fillText('   ' + t2, rx + 14, cy + 44);
+  });
+
+  swarm.step(W, H, (idx) => {
+    if (idx % 2 === 0) return { x: px + 40 + Math.random() * (paperW - 80), y: laserY + (Math.random()-0.5)*70 };
+    return { x: rx + 40 + Math.random() * (rw - 80), y: py + 100 + Math.random() * (ph - 130) };
+  });
+  swarm.draw(ctx);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
